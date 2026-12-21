@@ -1,0 +1,250 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+// ---------- Enums ----------
+
+enum StaffRole {
+  SUPER_ADMIN
+  ADMIN
+  SUPPORT
+  TEACHER
+}
+
+enum StaffStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum LaunchMode {
+  EXTERNAL
+  IFRAME
+}
+
+enum AuthEventType {
+  LOGIN
+  LOGOUT
+  LOGIN_FAILED
+}
+
+enum ActorType {
+  STUDENT
+  STAFF
+}
+
+// ---------- Catalogos de registro ----------
+
+model City {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  schools  School[]
+  students Student[]
+
+  @@map("cities")
+}
+
+model School {
+  id       Int           @id @default(autoincrement())
+  name     String
+  cityId   Int           @map("city_id")
+  city     City          @relation(fields: [cityId], references: [id])
+  students Student[]
+  staff    StaffSchool[]
+
+  @@unique([cityId, name])
+  @@map("schools")
+}
+
+// Libro fisico que elige el estudiante al registrarse (Thinkers, Mindrawers, ...).
+// Administrable desde el admin. No es lo mismo que un videojuego.
+model Book {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  isActive Boolean   @default(true) @map("is_active")
+  students Student[]
+
+  @@map("books")
+}
+
+// ---------- Contenido: videojuegos (catalogo administrable) ----------
+
+model Game {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  slug         String   @unique          // ruta interna: /juegos/:slug
+  coverUrl     String?  @map("cover_url")
+  displayOrder Int      @default(0) @map("display_order")
+  isPublished  Boolean  @default(true) @map("is_published")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @onUpdate(now()) @map("updated_at")
+  terms        Term[]
+
+  @@index([displayOrder])
+  @@map("games")
+}
+
+// Bimestre
+model Term {
+  id       Int      @id @default(autoincrement())
+  gameId   Int      @map("game_id")
+  name     String
+  position Int
+  game     Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+
+  @@unique([gameId, position])
+  @@map("terms")
+}
+
+// Sesion de un bimestre. Puede haber varios recursos por sesion
+// (en el sitio actual aparece "Sesion 1" repetida), por eso no es unica.
+model Lesson {
+  id            Int         @id @default(autoincrement())
+  termId        Int         @map("term_id")
+  sessionNumber Int         @map("session_number")
+  title         String?
+  launchMode    LaunchMode  @default(EXTERNAL) @map("launch_mode")
+  url           String?                          // EXTERNAL: destino
+  buildId       Int?        @map("build_id")     // IFRAME: build WebGL a incrustar
+  position      Int
+  term          Term        @relation(fields: [termId], references: [id], onDelete: Cascade)
+  build         WebglBuild? @relation(fields: [buildId], references: [id])
+
+  @@index([termId, sessionNumber, position])
+  @@index([buildId])
+  @@map("lessons")
+}
+
+// Build de Unity WebGL alojado en almacenamiento de objetos / CDN.
+// src del iframe = GAMES_BASE_URL/{folder}/{activeVersion}/index.html
+// Rollback = cambiar activeVersion.
+model WebglBuild {
+  id            Int      @id @default(autoincrement())
+  name          String
+  folder        String   @unique
+  activeVersion String   @map("active_version")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @onUpdate(now()) @map("updated_at")
+  lessons       Lesson[]
+
+  @@map("webgl_builds")
+}
+
+// ---------- Acceso ----------
+
+model AccessCode {
+  id        Int      @id @default(autoincrement())
+  codeHash  String   @unique @map("code_hash") // HMAC-SHA256(codigo, pepper)
+  codeHint  String   @map("code_hint")         // ultimos 3 caracteres, solo soporte
+  createdAt DateTime @default(now()) @map("created_at")
+  student   Student?
+
+  @@map("access_codes")
+}
+
+// ---------- Personas ----------
+
+model Student {
+  id                Int         @id @default(autoincrement())
+  documentNumber    String      @unique @map("document_number")
+  fullName          String      @map("full_name")
+  grade             String
+  cityId            Int         @map("city_id")
+  schoolId          Int         @map("school_id")
+  bookId            Int         @map("book_id")
+  accessCodeId      Int         @unique @map("access_code_id")
+  consentAcceptedAt DateTime?   @map("consent_accepted_at")
+  consentVersion    String?     @map("consent_version")
+  legacyId          Int?        @unique @map("legacy_id")
+  lastLoginAt       DateTime?   @map("last_login_at")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @onUpdate(now()) @map("updated_at")
+  deletedAt         DateTime?   @map("deleted_at")
+
+  city       City        @relation(fields: [cityId], references: [id])
+  school     School      @relation(fields: [schoolId], references: [id])
+  book       Book        @relation(fields: [bookId], references: [id])
+  accessCode AccessCode  @relation(fields: [accessCodeId], references: [id])
+  authEvents AuthEvent[]
+
+  @@index([schoolId])
+  @@index([bookId])
+  @@map("students")
+}
+
+// Personal del admin. Los docentes se registran (o los invita un admin) y quedan
+// PENDING hasta que un ADMIN/SUPER_ADMIN los aprueba y asigna rol, colegios y permisos.
+model StaffUser {
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
+  fullName     String      @map("full_name")
+  passwordHash String      @map("password_hash")
+  role         StaffRole   @default(TEACHER)
+  status       StaffStatus @default(PENDING)
+  permissions  String[]    @default([])        // permisos granulares adicionales al rol
+  mfaEnabled   Boolean     @default(false) @map("mfa_enabled")
+  mfaSecret    String?     @map("mfa_secret")
+  approvedById Int?        @map("approved_by_id")
+  approvedAt   DateTime?   @map("approved_at")
+  lastLoginAt  DateTime?   @map("last_login_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @onUpdate(now()) @map("updated_at")
+
+  approvedBy    StaffUser?    @relation("StaffApproval", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedStaff StaffUser[]   @relation("StaffApproval")
+  schools       StaffSchool[]
+  authEvents    AuthEvent[]
+  auditLogs     AuditLog[]
+
+  @@map("staff_users")
+}
+
+// Colegios que un docente puede ver
+model StaffSchool {
+  staffId  Int       @map("staff_id")
+  schoolId Int       @map("school_id")
+  staff    StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@id([staffId, schoolId])
+  @@map("staff_schools")
+}
+
+// ---------- Trazabilidad ----------
+
+model AuthEvent {
+  id         BigInt        @id @default(autoincrement())
+  type       AuthEventType
+  actorType  ActorType     @map("actor_type")
+  studentId  Int?          @map("student_id")
+  staffId    Int?          @map("staff_id")
+  ipAddress  String?       @map("ip_address")
+  userAgent  String?       @map("user_agent")
+  occurredAt DateTime      @default(now()) @map("occurred_at")
+
+  student Student?   @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  staff   StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, occurredAt])
+  @@index([occurredAt])
+  @@map("auth_events")
+}
+
+model AuditLog {
+  id        BigInt     @id @default(autoincrement())
+  staffId   Int?       @map("staff_id")
+  action    String
+  entity    String
+  entityId  String?    @map("entity_id")
+  diff      Json?
+  createdAt DateTime   @default(now()) @map("created_at")
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
