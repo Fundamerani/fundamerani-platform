@@ -1,10 +1,8 @@
-import type { Models } from '../../prisma/contract.d.js';
+type CityFields = { id: number; name: string };
 
-type CityFields = Pick<Models.public_City, 'id' | 'name'>;
-
-export class City implements CityFields {
-  readonly id: CityFields['id'];
-  readonly name: CityFields['name'];
+export class City {
+  readonly id: number;
+  readonly name: string;
 
   constructor({ id, name }: CityFields) {
     this.id = id;

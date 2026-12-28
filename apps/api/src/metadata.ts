@@ -1,0 +1,7 @@
+/* eslint-disable */
+export default async () => {
+    const t = {
+        ["./cities/dto/city-response.dto.js"]: await import("./cities/dto/city-response.dto.js")
+    };
+    return { "@nestjs/swagger": { "models": [[import("./cities/entities/city.entity.js"), { "City": { id: { required: true, type: () => Number }, name: { required: true, type: () => String } } }], [import("./cities/dto/city-id.dto.js"), { "CityIdDto": { id: { required: true, type: () => Number, minimum: 1 } } }], [import("./cities/dto/city-response.dto.js"), { "CityResponseDto": { id: { required: true, type: () => Number }, name: { required: true, type: () => String } } }], [import("./cities/dto/create-city.dto.js"), { "CreateCityDto": { name: { required: true, type: () => String } } }], [import("./cities/dto/update-city.dto.js"), { "UpdateCityDto": {} }]], "controllers": [[import("./app.controller.js"), { "AppController": { "getHello": { type: String } } }], [import("./cities/cities.controller.js"), { "CitiesController": { "create": { type: t["./cities/dto/city-response.dto.js"].CityResponseDto }, "findAll": { type: [t["./cities/dto/city-response.dto.js"].CityResponseDto] }, "findOne": { type: t["./cities/dto/city-response.dto.js"].CityResponseDto }, "update": { type: t["./cities/dto/city-response.dto.js"].CityResponseDto }, "remove": {} } }]] } };
+};

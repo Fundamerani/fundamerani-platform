@@ -44,6 +44,29 @@ $ pnpm run start:dev
 $ pnpm run start:prod
 ```
 
+## Cities API
+
+Set `DATABASE_URL` to a PostgreSQL database with the Prisma 8 contract applied.
+In development, Swagger UI is available at `/docs` and OpenAPI JSON at `/docs-json`.
+
+To generate Swagger plugin metadata manually, run `pnpm --filter api swagger:metadata`
+from the repository root with Node.js 22.6 or later. This writes `src/metadata.ts`
+in the API package. Append `--watch` to regenerate it as source files change.
+
+| Method | Path | Success |
+| ------ | ---- | ------- |
+| GET | `/cities` | `200`, cities ordered by name |
+| GET | `/cities/:id` | `200`, one city |
+| POST | `/cities` | `201`, created city |
+| PATCH | `/cities/:id` | `200`, updated city |
+| DELETE | `/cities/:id` | `204`, no body |
+
+POST and PATCH accept `{ "name": "Bogota" }`; the name is required and trimmed.
+Responses expose only `id` and `name`. Invalid requests return `400`; missing
+cities return `404`. Duplicate names and deletion of a city referenced by
+schools or students return `409`. The routes are not authenticated; restrict
+access before exposing them publicly.
+
 ## Run tests
 
 ```bash

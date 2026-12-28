@@ -1,26 +1,45 @@
-import { Injectable } from '@nestjs/common';
-import { CreateCityDto } from './dto/create-city.dto.js';
-import { UpdateCityDto } from './dto/update-city.dto.js';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CitiesRepository } from './cities.repository.js';
+import type { City } from './entities/city.entity.js';
 
 @Injectable()
 export class CitiesService {
-  create(createCityDto: CreateCityDto) {
-    return 'This action adds a new city';
+  constructor(private readonly cities: CitiesRepository) {}
+
+  async create(name: string): Promise<City> {
+    const city = await this.cities.create(name);
+    if (city === 'duplicate-name')
+      throw new ConflictException('City name already exists');
+    return city;
   }
 
-  findAll() {
-    return `This action returns all cities`;
+  findAll(): Promise<City[]> {
+    return this.cities.findAll();
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} city`;
+  async findOne(id: number): Promise<City> {
+    const city = await this.cities.findOne(id);
+    if (city === null) throw new NotFoundException('City not found');
+    return city;
   }
 
-  update(id: number, updateCityDto: UpdateCityDto) {
-    return `This action updates a #${id} city`;
+  async update(id: number, name: string): Promise<City> {
+    const city = await this.cities.update(id, name);
+    if (city === null) throw new NotFoundException('City not found');
+    if (city === 'duplicate-name')
+      throw new ConflictException('City name already exists');
+    return city;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} city`;
+  async remove(id: number): Promise<void> {
+    const result = await this.cities.remove(id);
+    if (result === 'not-found') throw new NotFoundException('City not found');
+    if (result === 'in-use') {
+      throw new ConflictException('City is referenced by schools or students');
+    }
   }
 }
