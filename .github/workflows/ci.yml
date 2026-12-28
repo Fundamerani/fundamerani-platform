@@ -1,0 +1,41 @@
+name: CI - Lint, Test & Build
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci-apps:
+    name: CI (${{ matrix.app }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, admin, interactive]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (${{ matrix.app }})
+        run: pnpm --filter ${{ matrix.app }} lint
+
+      - name: Test (${{ matrix.app }})
+        run: pnpm --filter ${{ matrix.app }} test
+
+      - name: Build (${{ matrix.app }})
+        run: pnpm --filter ${{ matrix.app }} build
