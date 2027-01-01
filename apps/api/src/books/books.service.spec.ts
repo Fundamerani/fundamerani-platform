@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   BooksRepository,
   type CreateBookResult,
@@ -107,10 +108,12 @@ export class InMemoryBooksRepository extends BooksRepository {
 describe('BooksService', () => {
   let repo: InMemoryBooksRepository;
   let service: BooksService;
-
+  const eventEmitter = {
+    emit: vi.fn(),
+  } as unknown as EventEmitter2;
   beforeEach(() => {
     repo = new InMemoryBooksRepository();
-    service = new BooksService(repo);
+    service = new BooksService(repo, eventEmitter);
   });
 
   describe('create', () => {

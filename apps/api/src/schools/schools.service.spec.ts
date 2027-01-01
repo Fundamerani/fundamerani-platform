@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { ListSchoolsQueryDto } from './dto/list-schools-query.dto.js';
 import { School } from './entities/school.entity.js';
 import {
@@ -134,10 +135,14 @@ describe('SchoolsService', () => {
   let repo: InMemorySchoolsRepository;
   let service: SchoolsService;
 
+  const eventEmitter = {
+    emit: vi.fn(),
+  } as unknown as EventEmitter2;
+
   beforeEach(() => {
     repo = new InMemorySchoolsRepository();
     repo.seedCities([1, 2]);
-    service = new SchoolsService(repo);
+    service = new SchoolsService(repo, eventEmitter);
   });
 
   describe('create', () => {

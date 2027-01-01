@@ -7,5 +7,6 @@ import { PrismaCitiesRepository } from './prisma-cities.repository.js';
 @Module({
   controllers: [CitiesController],
   providers: [CitiesService, { provide: CitiesRepository, useClass: PrismaCitiesRepository }],
+  exports: [CitiesRepository],
 })
 export class CitiesModule {}

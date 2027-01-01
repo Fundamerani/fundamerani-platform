@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   createPaginatedResponse,
   type PaginatedResponseDto,
@@ -11,7 +12,10 @@ import { SchoolsRepository } from './schools.repository.js';
 
 @Injectable()
 export class SchoolsService {
-  constructor(private readonly schools: SchoolsRepository) {}
+  constructor(
+    private readonly schools: SchoolsRepository,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   async create(dto: CreateSchoolDto): Promise<School> {
     const result = await this.schools.create(dto);
@@ -21,6 +25,7 @@ export class SchoolsService {
     if (result === 'city-not-found') {
       throw new NotFoundException('City not found');
     }
+    this.eventEmitter.emit('catalog.changed');
     return result;
   }
 
@@ -56,6 +61,7 @@ export class SchoolsService {
     if (result === 'city-not-found') {
       throw new NotFoundException('City not found');
     }
+    this.eventEmitter.emit('catalog.changed');
     return result;
   }
 
@@ -65,5 +71,6 @@ export class SchoolsService {
     if (result === 'in-use') {
       throw new ConflictException('School is referenced by students');
     }
+    this.eventEmitter.emit('catalog.changed');
   }
 }

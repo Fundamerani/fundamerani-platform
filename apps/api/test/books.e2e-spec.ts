@@ -1,4 +1,5 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { BooksController } from '../src/books/books.controller.js';
@@ -14,6 +15,7 @@ describe('Books (e2e)', () => {
     repo = new InMemoryBooksRepository();
 
     const moduleRef = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
       controllers: [BooksController],
       providers: [BooksService, { provide: BooksRepository, useValue: repo }],
     }).compile();

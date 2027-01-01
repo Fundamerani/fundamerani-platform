@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   createPaginatedResponse,
   type PaginatedResponseDto,
@@ -9,11 +10,15 @@ import type { City } from './entities/city.entity.js';
 
 @Injectable()
 export class CitiesService {
-  constructor(private readonly cities: CitiesRepository) {}
+  constructor(
+    private readonly cities: CitiesRepository,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   async create(name: string): Promise<City> {
     const city = await this.cities.create(name);
     if (city === 'duplicate-name') throw new ConflictException('City name already exists');
+    this.eventEmitter.emit('catalog.changed');
     return city;
   }
 
@@ -39,6 +44,7 @@ export class CitiesService {
     const city = await this.cities.update(id, name);
     if (city === null) throw new NotFoundException('City not found');
     if (city === 'duplicate-name') throw new ConflictException('City name already exists');
+    this.eventEmitter.emit('catalog.changed');
     return city;
   }
 
@@ -48,5 +54,6 @@ export class CitiesService {
     if (result === 'in-use') {
       throw new ConflictException('City is referenced by schools or students');
     }
+    this.eventEmitter.emit('catalog.changed');
   }
 }

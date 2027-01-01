@@ -1,4 +1,5 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { SchoolsController } from '../src/schools/schools.controller.js';
@@ -14,6 +15,7 @@ describe('Schools (e2e)', () => {
     repo = new InMemorySchoolsRepository();
 
     const moduleRef = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
       controllers: [SchoolsController],
       providers: [SchoolsService, { provide: SchoolsRepository, useValue: repo }],
     }).compile();

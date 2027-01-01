@@ -7,5 +7,6 @@ import { SchoolsService } from './schools.service.js';
 @Module({
   controllers: [SchoolsController],
   providers: [SchoolsService, { provide: SchoolsRepository, useClass: PrismaSchoolsRepository }],
+  exports: [SchoolsRepository],
 })
 export class SchoolsModule {}
