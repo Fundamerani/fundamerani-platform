@@ -8,8 +8,7 @@ import {
   Param,
   Patch,
   Post,
-  UsePipes,
-  ValidationPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -20,21 +19,19 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import {
+  ApiPaginatedResponse,
+  type PaginatedResponseDto,
+} from '../common/dto/paginated-response.dto.js';
 import { CitiesService } from './cities.service.js';
 import { CityIdDto } from './dto/city-id.dto.js';
 import { CityResponseDto } from './dto/city-response.dto.js';
 import { CreateCityDto } from './dto/create-city.dto.js';
+import { ListCitiesQueryDto } from './dto/list-cities-query.dto.js';
 import { UpdateCityDto } from './dto/update-city.dto.js';
 
 @ApiTags('cities')
 @Controller('cities')
-@UsePipes(
-  new ValidationPipe({
-    transform: true,
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  }),
-)
 export class CitiesController {
   constructor(private readonly citiesService: CitiesService) {}
 
@@ -49,9 +46,10 @@ export class CitiesController {
   }
 
   @Get()
-  @ApiOkResponse({ type: [CityResponseDto] })
-  findAll(): Promise<CityResponseDto[]> {
-    return this.citiesService.findAll();
+  @ApiPaginatedResponse(CityResponseDto)
+  @ApiBadRequestResponse({ description: 'Invalid pagination or filter query' })
+  findAll(@Query() query: ListCitiesQueryDto): Promise<PaginatedResponseDto<CityResponseDto>> {
+    return this.citiesService.findAll(query);
   }
 
   @Get(':id')
@@ -69,10 +67,7 @@ export class CitiesController {
   })
   @ApiNotFoundResponse({ description: 'City not found' })
   @ApiConflictResponse({ description: 'City name already exists' })
-  update(
-    @Param() { id }: CityIdDto,
-    @Body() { name }: UpdateCityDto,
-  ): Promise<CityResponseDto> {
+  update(@Param() { id }: CityIdDto, @Body() { name }: UpdateCityDto): Promise<CityResponseDto> {
     return this.citiesService.update(id, name);
   }
 
