@@ -1,9 +1,10 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+  createPaginatedResponse,
+  type PaginatedResponseDto,
+} from '../common/dto/paginated-response.dto.js';
 import { CitiesRepository } from './cities.repository.js';
+import type { ListCitiesQueryDto } from './dto/list-cities-query.dto.js';
 import type { City } from './entities/city.entity.js';
 
 @Injectable()
@@ -12,13 +13,20 @@ export class CitiesService {
 
   async create(name: string): Promise<City> {
     const city = await this.cities.create(name);
-    if (city === 'duplicate-name')
-      throw new ConflictException('City name already exists');
+    if (city === 'duplicate-name') throw new ConflictException('City name already exists');
     return city;
   }
 
-  findAll(): Promise<City[]> {
-    return this.cities.findAll();
+  async findAll(query: ListCitiesQueryDto): Promise<PaginatedResponseDto<City>> {
+    const { items, total } = await this.cities.findAll({
+      skip: query.skip,
+      take: query.take,
+      search: query.search,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
+    });
+
+    return createPaginatedResponse(items, total, query.page, query.pageSize);
   }
 
   async findOne(id: number): Promise<City> {
@@ -30,8 +38,7 @@ export class CitiesService {
   async update(id: number, name: string): Promise<City> {
     const city = await this.cities.update(id, name);
     if (city === null) throw new NotFoundException('City not found');
-    if (city === 'duplicate-name')
-      throw new ConflictException('City name already exists');
+    if (city === 'duplicate-name') throw new ConflictException('City name already exists');
     return city;
   }
 
