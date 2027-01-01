@@ -7,5 +7,6 @@ import { PrismaBooksRepository } from './prisma-books.repository.js';
 @Module({
   controllers: [BooksController],
   providers: [BooksService, { provide: BooksRepository, useClass: PrismaBooksRepository }],
+  exports: [BooksRepository],
 })
 export class BooksModule {}

@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   createPaginatedResponse,
   type PaginatedResponseDto,
@@ -11,13 +12,17 @@ import type { Book } from './entities/book.entity.js';
 
 @Injectable()
 export class BooksService {
-  constructor(private readonly books: BooksRepository) {}
+  constructor(
+    private readonly books: BooksRepository,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   async create(dto: CreateBookDto): Promise<Book> {
     const result = await this.books.create(dto);
     if (result === 'duplicate-name') {
       throw new ConflictException('Book name already exists');
     }
+    this.eventEmitter.emit('catalog.changed');
     return result;
   }
 
@@ -50,6 +55,7 @@ export class BooksService {
     if (result === 'duplicate-name') {
       throw new ConflictException('Book name already exists');
     }
+    this.eventEmitter.emit('catalog.changed');
     return result;
   }
 
@@ -59,5 +65,6 @@ export class BooksService {
     if (result === 'in-use') {
       throw new ConflictException('Book is referenced by students');
     }
+    this.eventEmitter.emit('catalog.changed');
   }
 }

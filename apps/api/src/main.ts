@@ -15,7 +15,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
-
+  app.getHttpAdapter().getInstance().set('trust proxy', true);
   app.useGlobalFilters(new AllExceptionsFilter());
 
   if (process.env.NODE_ENV !== 'production') {

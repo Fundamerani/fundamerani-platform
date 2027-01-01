@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { CitiesRepository } from './cities.repository.js';
 import { CitiesService } from './cities.service.js';
 import { ListCitiesQueryDto } from './dto/list-cities-query.dto.js';
@@ -11,11 +12,15 @@ describe('CitiesService', () => {
     update: vi.fn<CitiesRepository['update']>(),
     remove: vi.fn<CitiesRepository['remove']>(),
   } satisfies CitiesRepository;
+
+  const eventEmitter = {
+    emit: vi.fn(),
+  } as unknown as EventEmitter2;
   let service: CitiesService;
 
   beforeEach(() => {
     vi.resetAllMocks();
-    service = new CitiesService(repository);
+    service = new CitiesService(repository, eventEmitter);
   });
 
   it('rejects duplicate names on create and update', async () => {
